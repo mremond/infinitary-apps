@@ -150,8 +150,9 @@ export async function serveSignIn<Server extends SignedInServer>(
     const accessToken = token();
     access.add(accessToken);
     let refreshToken = refresh;
-    const withheld = options.offline && !code.scope?.split(" ").includes("offline_access");
-    if ((!refreshToken && !withheld) || options.rotate) {
+    const withheld =
+      options.offline && !refresh && !code.scope?.split(" ").includes("offline_access");
+    if (!withheld && (!refreshToken || options.rotate)) {
       if (refreshToken) lasting.delete(refreshToken);
       refreshToken = token();
       lasting.add(refreshToken);
