@@ -220,6 +220,7 @@ export async function signInToServer(options: {
         ...(resource ? { resource } : {}),
       },
     );
+    joinPrompts(authorizationUrl);
     await options.open(authorizationUrl.href, { port: loopback.port, ended: ended.signal });
     const answer = await loopback.answered;
     const kept = app?.kept;
@@ -285,6 +286,19 @@ function withOfflineAccess(
 ): string | undefined {
   if (!scope || !metadata.scopes_supported?.includes("offline_access")) return scope;
   return scope.split(" ").includes("offline_access") ? scope : `${scope} offline_access`;
+}
+
+/**
+ * The SDK appends `prompt=consent` for `offline_access` beside any `prompt`
+ * the sign-in's page address already carries, and a parameter may be sent only
+ * once (RFC 6749 §3.1), so the values join. `none` can join no other (OpenID).
+ */
+function joinPrompts(page: URL) {
+  const sent = page.searchParams.getAll("prompt");
+  if (sent.length < 2) return;
+  const values = new Set(sent.flatMap((value) => value.split(" ")));
+  values.delete("none");
+  page.searchParams.set("prompt", [...values].join(" "));
 }
 
 /**

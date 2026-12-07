@@ -296,7 +296,7 @@ The servers, what each runs, its held network class and the lists it answered li
 
 A server at an address that answers 401 with a `WWW-Authenticate` challenge asks for a sign-in, made the way the MCP authorization rules describe (`signIn.ts`).
 Its documents name where its sign-in lives (RFC 9728, RFC 8414); Infinitary registers itself there as a new app for this server alone (RFC 7591), opens the sign-in page in the person's browser, and takes the code the browser brings back to this computer's loopback address (`src/core/integrations/loopback.ts`, which Google's sign-in uses too).
-It asks the scopes the server's challenge or documents name, adding `offline_access` when the sign-in's document lists it, since some give a lasting key only then.
+It asks the scopes the server's challenge or documents name; when it asks any and the sign-in's document lists `offline_access`, it asks that too, since some give a lasting key only then.
 PKCE (S256) ties the code to the sign-in, the state ties the browser's answer to the page, the issuer the browser brings back is checked (RFC 9207), and the keys are asked for this server alone (RFC 8707).
 A sign-in that does not let Infinitary register itself is refused before the browser opens, in words saying to register an app of the person's own there and connect with it under "Use an app of your own".
 Every request of the sign-in goes through `guardedSignInFetch`, ending at Cancel or after 30 seconds without an answer, at whatever address the documents name, since a sign-in often lives at another address than the server: each is https, resolves its name again, connects only to the checked addresses and follows no redirect.

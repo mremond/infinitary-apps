@@ -4,8 +4,8 @@
       "id": "mcp-sign-in-offline-access",
       "kind": "fix",
       "area": "settings",
-      "title": "MCP server sign-ins no longer end when the first access key runs out",
-      "body": "Infinitary now asks for offline access where an MCP server's sign-in offers it, so the sign-in can renew itself. Sign in again once to a server that kept asking.",
+      "title": "MCP server sign-ins ask for offline access so they can renew",
+      "body": "Where an MCP server's sign-in offers offline access, Infinitary now adds it to the access it already asks for. When the sign-in then gives a renewal key, it renews itself. Sign in again once to a server that kept asking.",
       "noPicture": "This changes what the sign-in asks for, not any view or control.",
       "provenance": { "origin": "change" }
     }

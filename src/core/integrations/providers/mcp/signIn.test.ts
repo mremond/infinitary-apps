@@ -1,52 +1,60 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { requestDeadlinesOnLoadClock, unitLoadClock } from "../../../../../tests/helpers/budgets";
 import {
   type SignInStandIn,
+  type SignInStandInOptions,
   serveSignInNotes,
 } from "../../../../../tests/helpers/mcpSignInStandIn";
-import { signInToServer } from "./signIn";
+import { type McpChallenge, signInToServer } from "./signIn";
 
 /**
  * Issue #799: a sign-in that gives a lasting key only for `offline_access`
  * ended with its first access key. The scope is asked only where the
- * sign-in's document lists it.
+ * sign-in's document lists it, and its consent prompt joins any the page
+ * address already asks.
  */
 
 const served: SignInStandIn[] = [];
+
+beforeEach(() => requestDeadlinesOnLoadClock(unitLoadClock()));
 
 afterEach(async () => {
   for (const standIn of served.splice(0)) await standIn.close();
 });
 
-async function signIn(offline: boolean) {
-  const standIn = await serveSignInNotes("modern", { offline });
+async function signIn(options: SignInStandInOptions, challenge: McpChallenge = {}) {
+  const standIn = await serveSignInNotes("modern", options);
   served.push(standIn);
-  let asked: string | null = null;
-  let browsed: Promise<string> | undefined;
+  const pages: URL[] = [];
   const issued = await signInToServer({
     name: "Notes",
     server: standIn.url,
     network: "local",
-    challenge: { scope: "notes:read notes:write" },
+    challenge,
     signal: new AbortController().signal,
     now: Date.now,
     open: async (page) => {
-      asked = new URL(page).searchParams.get("scope");
-      browsed = standIn.browse(page);
+      pages.push(new URL(page));
+      await standIn.browse(page);
     },
   });
-  await browsed;
-  return { asked, issued };
+  return { page: pages[0]?.searchParams, issued };
 }
 
 describe("the scopes an MCP sign-in asks", () => {
-  it("adds offline_access for a sign-in that lists it, and gets a lasting key", async () => {
-    const { asked, issued } = await signIn(true);
-    expect(asked).toBe("notes:read notes:write offline_access");
+  it("adds offline_access to the server's documented scopes, and gets a lasting key", async () => {
+    const { page, issued } = await signIn({ offline: true });
+    expect(page?.get("scope")).toBe("notes:read notes:write offline_access");
     expect(issued.refreshToken).toEqual(expect.any(String));
   });
 
   it("asks only the server's own scopes of a sign-in that does not list it", async () => {
-    const { asked } = await signIn(false);
-    expect(asked).toBe("notes:read notes:write");
+    const { page } = await signIn({}, { scope: "notes:read notes:write" });
+    expect(page?.get("scope")).toBe("notes:read notes:write");
+  });
+
+  it("asks consent in the one prompt the sign-in's page already carries", async () => {
+    const { page } = await signIn({ offline: true, prompt: "login" });
+    expect(page?.getAll("prompt")).toEqual(["login consent"]);
   });
 });
