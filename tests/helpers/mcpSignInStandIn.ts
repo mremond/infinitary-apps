@@ -28,7 +28,7 @@ export type SignInStandInOptions = {
    * own document does (issue #799).
    */
   offline?: boolean;
-  /** The `prompt` the sign-in's page address already carries. */
+  /** The `prompt` the sign-in's page address already carries, written as in its query. */
   prompt?: string;
   /** Seconds an access key lasts. */
   lifetime?: number;
@@ -182,7 +182,7 @@ export async function serveSignIn<Server extends SignedInServer>(
         if (options.silent) return;
         json(reply, 200, {
           issuer,
-          authorization_endpoint: `${issuer}/authorize${options.prompt ? `?prompt=${options.prompt}` : ""}`,
+          authorization_endpoint: `${issuer}/authorize${options.prompt === undefined ? "" : `?prompt=${options.prompt}`}`,
           token_endpoint: options.endpoints?.token ?? `${issuer}/token`,
           revocation_endpoint: `${issuer}/revoke`,
           ...(options.register === false ? {} : { registration_endpoint: `${issuer}/register` }),

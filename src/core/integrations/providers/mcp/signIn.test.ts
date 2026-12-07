@@ -57,4 +57,17 @@ describe("the scopes an MCP sign-in asks", () => {
     const { page } = await signIn({ offline: true, prompt: "login" });
     expect(page?.getAll("prompt")).toEqual(["login consent"]);
   });
+
+  it("asks consent alone where the page address carries an empty prompt", async () => {
+    const { page } = await signIn({ offline: true, prompt: "" });
+    expect(page?.getAll("prompt")).toEqual(["consent"]);
+  });
+
+  it("leaves the prompts of a sign-in it adds no scope to", async () => {
+    const { page } = await signIn(
+      { prompt: "login&prompt=select_account" },
+      { scope: "notes:read notes:write" },
+    );
+    expect(page?.getAll("prompt")).toEqual(["login", "select_account"]);
+  });
 });
