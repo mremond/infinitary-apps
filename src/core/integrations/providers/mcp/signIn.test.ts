@@ -1,3 +1,4 @@
+import { MCP_OWN_APP_PORT } from "@shared/integrations";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { requestDeadlinesOnLoadClock, unitLoadClock } from "../../../../../tests/helpers/budgets";
 import {
@@ -33,6 +34,7 @@ async function signIn(options: SignInStandInOptions, challenge: McpChallenge = {
     challenge,
     signal: new AbortController().signal,
     now: Date.now,
+    appPort: MCP_OWN_APP_PORT,
     open: async (page) => {
       pages.push(new URL(page));
       await standIn.browse(page);
